@@ -1,0 +1,1168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SILKYSINGZ GEOAI | Gambia Census Studio</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+
+<style>
+:root {
+ --red:#CE1126;
+ --blue:#0C1C8C;
+ --green:#3A7728;
+ --ink:#182235;
+ --muted:#687386;
+ --line:#E1E6EF;
+ --bg:#F2F5F9;
+ --white:#FFFFFF;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
+header{
+ height:66px;background:white;display:flex;align-items:center;
+ justify-content:space-between;padding:0 18px;
+ border-bottom:4px solid transparent;
+ border-image:linear-gradient(90deg,var(--red) 0 25%,white 25% 40%,var(--blue) 40% 65%,white 65% 80%,var(--green) 80%) 1;
+}
+.brand{display:flex;align-items:center;gap:12px}
+.flag{
+ width:42px;height:42px;border-radius:7px;
+ background:linear-gradient(to bottom,var(--red) 0 29%,white 29% 39%,var(--blue) 39% 61%,white 61% 71%,var(--green) 71%);
+ border:1px solid #ddd;
+}
+.brand h1{font-size:15px;margin:0;letter-spacing:.6px}
+.brand small{font-size:10px;color:var(--muted);letter-spacing:1.4px}
+.header-actions{display:flex;align-items:center;gap:8px}
+button{
+ padding:8px 11px;border:1px solid var(--line);
+ background:white;border-radius:6px;cursor:pointer;
+ font-weight:600;font-size:11px;color:var(--ink);
+}
+button:hover{filter:brightness(.95)}
+.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.status{font-size:10px;color:var(--green)}
+main{
+ height:calc(100% - 66px);
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+ gap:10px;padding:10px;min-height:0;
+}
+.panel{
+ min-width:0;min-height:0;background:white;
+ border:1px solid var(--line);border-radius:9px;
+ overflow-y:auto;overscroll-behavior:contain;
+}
+.panel-title{
+ position:sticky;top:0;z-index:500;background:white;
+ padding:13px 14px;border-bottom:1px solid var(--line);
+}
+.panel-title h2{font-size:12px;margin:0;letter-spacing:.8px}
+.panel-title p{font-size:10px;color:var(--muted);margin:4px 0 0}
+.section{padding:13px 14px;border-bottom:1px solid #EDF0F5}
+.section h3{
+ font-size:10px;letter-spacing:1px;text-transform:uppercase;
+ color:var(--blue);margin:0 0 10px;
+}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:10px;font-weight:bold;margin-bottom:5px;color:#536075}
+.field input,.field select{
+ width:100%;padding:9px;border:1px solid #DCE2EB;
+ border-radius:5px;background:white;font-size:11px;
+}
+.field input[type=file]{padding:6px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.hint{font-size:10px;color:var(--muted);line-height:1.5}
+.map-panel{display:flex;flex-direction:column;overflow:hidden}
+.map-toolbar{
+ padding:11px;background:white;border-bottom:1px solid var(--line);
+ display:flex;justify-content:space-between;gap:8px;
+ align-items:center;flex-wrap:wrap;
+}
+.map-toolbar strong{font-size:11px}
+.map-toolbar span{font-size:10px;color:var(--muted)}
+#map{flex:1;min-height:0;background:#E9EEF3}
+.map-footer{
+ padding:7px 10px;border-top:1px solid var(--line);
+ font-size:9px;color:var(--muted);
+ display:flex;justify-content:space-between;gap:8px;
+}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{padding:11px;border:1px solid var(--line);border-radius:7px;background:#FBFCFE}
+.kpi span{display:block;font-size:10px;color:var(--muted)}
+.kpi strong{display:block;font-size:19px;margin-top:4px}
+.kpi small{font-size:9px;color:var(--muted)}
+.chart{height:210px;position:relative}
+.profile,.quality{
+ padding:10px;border:1px dashed #CDD5E0;
+ border-radius:6px;font-size:10px;overflow-wrap:anywhere;
+}
+.legend{
+ background:white;padding:9px 11px;border-radius:6px;
+ box-shadow:0 1px 5px #0002;font-size:10px;line-height:1.7;
+}
+.legend i{width:12px;height:12px;float:left;margin-right:6px;margin-top:3px}
+hr{border:0;border-top:1px solid var(--line)}
+@media(max-width:900px){
+ main{grid-template-columns:1fr 1fr;grid-template-rows:55vh 1fr;height:auto;min-height:calc(100% - 66px)}
+ .map-panel{grid-column:1/-1;grid-row:1}
+ .panel{min-height:360px}
+}
+@media(max-width:600px){
+ body{overflow:auto}
+ main{display:flex;flex-direction:column}
+ .map-panel{height:55vh;min-height:400px;order:1}
+ .controls{order:2}
+ .analytics{order:3}
+ .panel{min-height:300px}
+ .status{display:none}
+}
+@media print{
+ header,.controls,.analytics,.map-toolbar{display:none!important}
+ body,main{height:100%;background:white;padding:0}
+ main{display:block}
+ .map-panel{height:100%;border:0}
+ #map{height:90vh}
+ .map-footer{display:flex}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="brand">
+  <div class="flag"></div>
+  <div>
+   <h1>SILKYSINGZ GEOAI</h1>
+   <small>GAMBIA CENSUS STUDIO</small>
+  </div>
+ </div>
+ <div class="header-actions">
+  <span class="status" id="status">● READY · NO DATA LOADED</span>
+  <button id="resetBtn">Reset</button>
+  <button class="primary" onclick="window.print()">Print Map</button>
+ </div>
+</header>
+
+<main>
+
+<!-- LEFT PANEL -->
+<aside class="panel controls">
+
+ <div class="panel-title">
+  <h2>01 / DATA & CONTROLS</h2>
+  <p>Census data acquisition and spatial configuration</p>
+ </div>
+
+ <div class="section">
+  <h3>Data connection</h3>
+
+  <div class="field">
+   <label>Upload local GeoJSON</label>
+   <input type="file" id="fileInput" accept=".geojson,.json">
+  </div>
+
+  <div class="field">
+   <label>Online GeoJSON URL</label>
+   <input id="urlInput" value="https://raw.githubusercontent.com/silkysingz94-oss/GAMBIA-CENSUS-STUDIO/main/Census_EAs_Geo.json">
+  </div>
+
+  <div class="actions">
+   <button class="primary" id="loadUrlBtn">Load online</button>
+   <button id="clearBtn">Clear</button>
+  </div>
+
+  <p class="hint">
+   Supports local uploads and online GitHub-hosted GeoJSON.
+   A valid GeoJSON FeatureCollection is required.
+  </p>
+ </div>
+
+ <div class="section">
+  <h3>Geographic filters</h3>
+
+  <div class="field">
+   <label>Region / LGA</label>
+   <select id="region"><option value="">All regions</option></select>
+  </div>
+
+  <div class="field">
+   <label>District</label>
+   <select id="district"><option value="">All districts</option></select>
+  </div>
+
+  <div class="field">
+   <label>Ward</label>
+   <select id="ward"><option value="">All wards</option></select>
+  </div>
+
+  <div class="field">
+   <label>Enumeration Area</label>
+   <select id="ea"><option value="">All EAs</option></select>
+  </div>
+
+  <div class="actions">
+   <button id="applyBtn">Apply filters</button>
+   <button id="zoomBtn">Zoom selection</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Map configuration</h3>
+
+  <div class="field">
+   <label>Indicator</label>
+   <select id="metric">
+    <option value="pop">Population</option>
+    <option value="hhs">Households</option>
+    <option value="comp">Compounds</option>
+    <option value="density">Population density</option>
+    <option value="area">Area (km²)</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label>Basemap</label>
+   <select id="basemap">
+    <option value="osm">OpenStreetMap</option>
+    <option value="satellite">Esri Satellite</option>
+    <option value="terrain">Esri Terrain</option>
+    <option value="light">Carto Light</option>
+    <option value="dark">Carto Dark</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label>Classification</label>
+   <select id="classification">
+    <option value="quantile">Quantile</option>
+    <option value="equal">Equal interval</option>
+   </select>
+  </div>
+
+  <div class="field">
+   <label>Boundary style</label>
+   <select id="outline">
+    <option value="normal">Standard</option>
+    <option value="strong">Emphasized</option>
+   </select>
+  </div>
+
+  <button class="primary" id="renderBtn">Update map</button>
+ </div>
+
+ <div class="section">
+  <h3>Census time comparison</h3>
+
+  <div class="row">
+   <div class="field">
+    <label>Baseline</label>
+    <select id="yearA">
+     <option value="2013">2013</option>
+     <option value="2024">2024</option>
+    </select>
+   </div>
+
+   <div class="field">
+    <label>Comparison</label>
+    <select id="yearB">
+     <option value="2024">2024</option>
+     <option value="2013">2013</option>
+    </select>
+   </div>
+  </div>
+
+  <div class="field">
+   <label>Indicator</label>
+   <select id="compareMetric">
+    <option value="pop">Population</option>
+    <option value="hhs">Households</option>
+    <option value="comp">Compounds</option>
+   </select>
+  </div>
+
+  <button id="compareBtn">Calculate change</button>
+
+  <div id="compareResult" class="profile" style="margin-top:10px">
+   No comparison calculated.
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>GIS data export</h3>
+  <div class="actions">
+   <button id="geojsonBtn">GeoJSON</button>
+   <button id="csvBtn">CSV</button>
+   <button id="kmlBtn">KML</button>
+  </div>
+ </div>
+
+</aside>
+
+<!-- CENTRAL MAP -->
+<section class="panel map-panel">
+
+ <div class="map-toolbar">
+  <div>
+   <strong>THE GAMBIA | NATIONAL CENSUS GEOGRAPHY</strong>
+   <br>
+   <span id="mapSubtitle">Load census boundaries to begin.</span>
+  </div>
+  <span id="featureCount">0 features</span>
+ </div>
+
+ <div id="map"></div>
+
+ <div class="map-footer">
+  <span>Produced by Ansu Singhateh · GIS Analyst | GIS-Cartography Unit | Gambia Bureau of Statistics</span>
+  <span> SILKYGEOAI · Research and educational use</span>
+ </div>
+
+</section>
+
+<!-- RIGHT PANEL -->
+<aside class="panel analytics">
+
+ <div class="panel-title">
+  <h2>02 / CENSUS ANALYTICS</h2>
+  <p>Spatial indicators and demographic statistics</p>
+ </div>
+
+ <div class="section">
+  <h3>Selected geography statistics</h3>
+
+  <div class="kpis">
+   <div class="kpi">
+    <span>Population</span>
+    <strong id="kPop">—</strong>
+    <small>Source attributes</small>
+   </div>
+
+   <div class="kpi">
+    <span>Households</span>
+    <strong id="kHhs">—</strong>
+    <small>Source attributes</small>
+   </div>
+
+   <div class="kpi">
+    <span>Compounds</span>
+    <strong id="kComp">—</strong>
+    <small>Source attributes</small>
+   </div>
+
+   <div class="kpi">
+    <span>Geographic units</span>
+    <strong id="kEA">0</strong>
+    <small>Filtered features</small>
+   </div>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Indicator distribution</h3>
+  <div class="chart">
+   <canvas id="distChart"></canvas>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Top 10 geographic units</h3>
+  <div class="chart">
+   <canvas id="rankChart"></canvas>
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Selected feature profile</h3>
+  <div id="profile" class="profile">
+   Click a feature on the map to inspect its attributes.
+  </div>
+ </div>
+
+ <div class="section">
+  <h3>Data quality and provenance</h3>
+  <div id="quality" class="quality">
+   No data loaded.
+  </div>
+ </div>
+
+</aside>
+
+</main>
+
+<script>
+"use strict";
+
+/* =====================================================
+   SILKYSINGZ GEOAI
+   GAMBIA CENSUS STUDIO
+   ===================================================== */
+
+const $ = id => document.getElementById(id);
+
+const STATE = {
+ all:[],
+ filtered:[],
+ layer:null,
+ selected:null,
+ charts:{},
+ source:""
+};
+
+const format = n =>
+ Number.isFinite(Number(n))
+ ? Number(n).toLocaleString(undefined,{maximumFractionDigits:2})
+ : "—";
+
+/* =====================================================
+   MAP INITIALIZATION
+   ===================================================== */
+
+const map = L.map("map",{
+ zoomControl:true,
+ preferCanvas:true
+}).setView([13.45,-15.50],8);
+
+const basemaps = {
+ osm:L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {attribution:"© OpenStreetMap contributors"}
+ ),
+ satellite:L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {attribution:"© Esri"}
+ ),
+ terrain:L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}",
+  {attribution:"© Esri"}
+ ),
+ light:L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_5hhb_1_8dda287f1ba21da300e7b42c",
+  {attribution:"© OpenStreetMap © CARTO"}
+ ),
+ dark:L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_5hhb_1_8dda287f1ba21da300e7b42c",
+  {attribution:"© OpenStreetMap © CARTO"}
+ )
+};
+
+let activeBase = basemaps.osm;
+activeBase.addTo(map);
+
+/* =====================================================
+   FIELD MAPPING
+   ===================================================== */
+
+const FIELDS = {
+ region:["lganame","LGA","lga_name","region","Region","REGION"],
+ district:["distname","district","District","DISTRICT"],
+ ward:["wardname","ward","Ward","WARD"],
+ ea:["eaname","EA_code","ea_code","EA","enumeration_area","name","GEOID"],
+
+ pop:["enum_pop","Census_pop_23","pop_2024","population_2024","population","POPULATION","pop"],
+ hhs:["enum_hhs","Census_hhs_23","hhs_2024","households_2024","households","HHS_2024"],
+ comp:["comp_map","compounds","compound_count","COMPOUNDS"]
+};
+
+function properties(feature){
+ return feature?.properties || {};
+}
+
+function getValue(p,keys){
+ for(const k of keys){
+  if(p[k]!==undefined && p[k]!==null && p[k]!==""){
+   const n=Number(p[k]);
+   if(Number.isFinite(n)) return n;
+  }
+ }
+ return null;
+}
+
+function getText(p,keys){
+ for(const k of keys){
+  if(p[k]!==undefined && p[k]!==null && String(p[k]).trim()){
+   return String(p[k]);
+  }
+ }
+ return "";
+}
+
+function featureArea(feature){
+ try{
+  return turf.area(feature)/1000000;
+ }catch(e){
+  return null;
+ }
+}
+
+function metricValue(feature){
+ const p=properties(feature);
+ const metric=$("metric").value;
+
+ if(metric==="pop") return getValue(p,FIELDS.pop);
+ if(metric==="hhs") return getValue(p,FIELDS.hhs);
+ if(metric==="comp") return getValue(p,FIELDS.comp);
+ if(metric==="area") return featureArea(feature);
+
+ if(metric==="density"){
+  const pop=getValue(p,FIELDS.pop);
+  const area=featureArea(feature);
+  return pop!==null && area>0 ? pop/area : null;
+ }
+
+ return null;
+}
+
+/* =====================================================
+   FILTERS
+   ===================================================== */
+
+function uniqueValues(features,keys){
+ return [...new Set(
+  features.map(f=>getText(properties(f),keys)).filter(Boolean)
+ )].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+}
+
+function fillSelect(id,values,label){
+ const el=$(id);
+ const old=el.value;
+ el.innerHTML="";
+ const first=document.createElement("option");
+ first.value="";
+ first.textContent=label;
+ el.appendChild(first);
+
+ values.forEach(value=>{
+  const option=document.createElement("option");
+  option.value=value;
+  option.textContent=value;
+  el.appendChild(option);
+ });
+
+ if(values.includes(old)) el.value=old;
+}
+
+function updateFilterOptions(){
+ const region=$("region").value;
+ const district=$("district").value;
+ const ward=$("ward").value;
+
+ let features=STATE.all;
+
+ if(region){
+  features=features.filter(f=>
+   getText(properties(f),FIELDS.region)===region
+  );
+ }
+
+ fillSelect("district",uniqueValues(features,FIELDS.district),"All districts");
+
+ if(district){
+  features=features.filter(f=>
+   getText(properties(f),FIELDS.district)===district
+  );
+ }
+
+ fillSelect("ward",uniqueValues(features,FIELDS.ward),"All wards");
+
+ if(ward){
+  features=features.filter(f=>
+   getText(properties(f),FIELDS.ward)===ward
+  );
+ }
+
+ fillSelect("ea",uniqueValues(features,FIELDS.ea),"All EAs");
+}
+
+function getFilteredFeatures(){
+ let features=STATE.all.slice();
+
+ const r=$("region").value;
+ const d=$("district").value;
+ const w=$("ward").value;
+ const e=$("ea").value;
+
+ if(r) features=features.filter(f=>getText(properties(f),FIELDS.region)===r);
+ if(d) features=features.filter(f=>getText(properties(f),FIELDS.district)===d);
+ if(w) features=features.filter(f=>getText(properties(f),FIELDS.ward)===w);
+ if(e) features=features.filter(f=>getText(properties(f),FIELDS.ea)===e);
+
+ return features;
+}
+
+/* =====================================================
+   DATA LOADING
+   ===================================================== */
+
+function setStatus(message){
+ $("status").textContent="● "+message;
+}
+
+function loadGeoJSON(data,source){
+ if(data.type==="FeatureCollection" && Array.isArray(data.features)){
+  STATE.all=data.features;
+ }else if(data.type==="Feature"){
+  STATE.all=[data];
+ }else{
+  throw new Error("Invalid GeoJSON FeatureCollection.");
+ }
+
+ STATE.source=source;
+ STATE.selected=null;
+
+ fillSelect("region",uniqueValues(STATE.all,FIELDS.region),"All regions");
+ fillSelect("district",uniqueValues(STATE.all,FIELDS.district),"All districts");
+ fillSelect("ward",uniqueValues(STATE.all,FIELDS.ward),"All wards");
+ fillSelect("ea",uniqueValues(STATE.all,FIELDS.ea),"All EAs");
+
+ updateFilterOptions();
+ refresh();
+ setStatus("Loaded "+STATE.all.length.toLocaleString()+" features");
+}
+
+async function loadOnline(){
+ const url=$("urlInput").value.trim();
+ if(!url) return;
+
+ try{
+  setStatus("Downloading GeoJSON...");
+  const response=await fetch(url);
+
+  if(!response.ok){
+   throw new Error("HTTP "+response.status);
+  }
+
+  const data=await response.json();
+  loadGeoJSON(data,url);
+
+ }catch(error){
+  setStatus("Online loading failed");
+  alert(
+   "Unable to load GeoJSON.\n\n"+
+   error.message+
+   "\n\nCheck the URL, internet connection and CORS permissions."
+  );
+ }
+}
+
+$("loadUrlBtn").addEventListener("click",loadOnline);
+
+$("fileInput").addEventListener("change",async event=>{
+ const file=event.target.files[0];
+ if(!file) return;
+
+ try{
+  const text=await file.text();
+  const data=JSON.parse(text);
+  loadGeoJSON(data,"Local file: "+file.name);
+ }catch(error){
+  alert("Invalid GeoJSON: "+error.message);
+ }
+});
+
+/* =====================================================
+   CLASSIFICATION
+   ===================================================== */
+
+const COLORS=[
+ "#FFF1B8",
+ "#FDBB65",
+ "#F47745",
+ "#D83B3B",
+ "#761B50"
+];
+
+function getBreaks(values){
+ const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+
+ if(!sorted.length) return [];
+
+ const mode=$("classification").value;
+ const breaks=[];
+
+ for(let i=1;i<=5;i++){
+  if(mode==="quantile"){
+   const index=Math.min(sorted.length-1,Math.ceil(i*sorted.length/5)-1);
+   breaks.push(sorted[index]);
+  }else{
+   breaks.push(
+    sorted[0]+(sorted[sorted.length-1]-sorted[0])*i/5
+   );
+  }
+ }
+
+ return breaks;
+}
+
+function getColor(value,breaks){
+ if(value===null || !Number.isFinite(value)) return "#AEB7C4";
+
+ for(let i=0;i<breaks.length;i++){
+  if(value<=breaks[i]) return COLORS[i];
+ }
+
+ return COLORS[4];
+}
+
+/* =====================================================
+   MAP RENDERING
+   ===================================================== */
+
+function renderMap(){
+ if(STATE.layer){
+  map.removeLayer(STATE.layer);
+  STATE.layer=null;
+ }
+
+ if(!STATE.filtered.length){
+  $("mapSubtitle").textContent="No matching features.";
+  $("featureCount").textContent="0 features";
+  return;
+ }
+
+ const values=STATE.filtered
+  .map(metricValue)
+  .filter(Number.isFinite);
+
+ const breaks=getBreaks(values);
+ const strong=$("outline").value==="strong";
+
+ STATE.layer=L.geoJSON(
+  {
+   type:"FeatureCollection",
+   features:STATE.filtered
+  },
+  {
+   style:feature=>({
+    color:strong?"#0C1C8C":"#FFFFFF",
+    weight:strong?1.6:0.7,
+    fillColor:getColor(metricValue(feature),breaks),
+    fillOpacity:0.8
+   }),
+
+   onEachFeature:(feature,layer)=>{
+    const p=properties(feature);
+
+    layer.bindTooltip(
+     "<b>"+escapeHTML(getText(p,FIELDS.ea)||"Selected feature")+"</b>"+
+     "<br>"+escapeHTML(getText(p,FIELDS.ward))+
+     "<br>"+escapeHTML($("metric").selectedOptions[0].text)+
+     ": "+format(metricValue(feature))
+    );
+
+    layer.on("click",()=>showProfile(feature));
+   }
+  }
+ ).addTo(map);
+
+ try{
+  map.fitBounds(STATE.layer.getBounds(),{padding:[12,12],maxZoom:13});
+ }catch(error){}
+
+ $("mapSubtitle").textContent=
+  $("metric").selectedOptions[0].text+
+  " · "+STATE.filtered.length.toLocaleString()+" features";
+
+ $("featureCount").textContent=
+  STATE.filtered.length.toLocaleString()+" features";
+
+ addLegend(breaks);
+}
+
+function addLegend(breaks){
+ if(map.legend) map.removeControl(map.legend);
+
+ const legend=L.control({position:"bottomright"});
+
+ legend.onAdd=()=>{
+  const div=L.DomUtil.create("div","legend");
+
+  div.innerHTML="<b>MAP CLASSIFICATION</b>";
+
+  breaks.forEach((value,index)=>{
+   div.innerHTML+=
+    '<div><i style="background:'+COLORS[index]+'"></i> ≤ '+format(value)+'</div>';
+  });
+
+  div.innerHTML+=
+   '<div><i style="background:#AEB7C4"></i> No data</div>';
+
+  return div;
+ };
+
+ legend.addTo(map);
+ map.legend=legend;
+}
+
+/* =====================================================
+   ANALYTICS
+   ===================================================== */
+
+function sumField(features,keys){
+ let values=features
+  .map(f=>getValue(properties(f),keys))
+  .filter(v=>v!==null);
+
+ return values.length
+  ?values.reduce((a,b)=>a+b,0)
+  :null;
+}
+
+function refresh(){
+ STATE.filtered=getFilteredFeatures();
+
+ renderMap();
+ updateAnalytics();
+
+ setStatus("Active · "+STATE.filtered.length+" features");
+}
+
+function updateAnalytics(){
+ const features=STATE.filtered;
+
+ const pop=sumField(features,FIELDS.pop);
+ const hhs=sumField(features,FIELDS.hhs);
+ const comp=sumField(features,FIELDS.comp);
+
+ $("kPop").textContent=format(pop);
+ $("kHhs").textContent=format(hhs);
+ $("kComp").textContent=format(comp);
+ $("kEA").textContent=format(features.length);
+
+ const values=features
+  .map(metricValue)
+  .filter(Number.isFinite);
+
+ const distribution=values.slice(0,80).map((v,i)=>({
+  label:String(i+1),
+  value:v
+ }));
+
+ createChart(
+  "distChart",
+  distribution,
+  "Indicator values",
+  false
+ );
+
+ const top=features.map(f=>({
+  label:getText(properties(f),FIELDS.ea)||
+        getText(properties(f),FIELDS.ward)||
+        "Feature",
+  value:metricValue(f)
+ }))
+ .filter(x=>Number.isFinite(x.value))
+ .sort((a,b)=>b.value-a.value)
+ .slice(0,10)
+ .reverse();
+
+ createChart("rankChart",top,"Top 10",true);
+
+ const popCount=features.filter(f=>
+  getValue(properties(f),FIELDS.pop)!==null
+ ).length;
+
+ const hhsCount=features.filter(f=>
+  getValue(properties(f),FIELDS.hhs)!==null
+ ).length;
+
+ const compCount=features.filter(f=>
+  getValue(properties(f),FIELDS.comp)!==null
+ ).length;
+
+ $("quality").innerHTML=
+  "Loaded features: <b>"+STATE.all.length+"</b><br>"+
+  "Filtered features: <b>"+features.length+"</b><br>"+
+  "Source: "+escapeHTML(STATE.source)+"<br>"+
+  "Population records: "+popCount+"<br>"+
+  "Household records: "+hhsCount+"<br>"+
+  "Compound records: "+compCount+
+  "<hr>"+
+  "Statistics represent sums of available source attributes. "+
+  "Confirm the census reference year, units and definitions before official publication.";
+}
+
+function createChart(id,items,label,horizontal){
+ if(STATE.charts[id]){
+  STATE.charts[id].destroy();
+ }
+
+ STATE.charts[id]=new Chart($(id),{
+  type:"bar",
+
+  data:{
+   labels:items.map(x=>x.label),
+   datasets:[{
+    label:label,
+    data:items.map(x=>x.value),
+    backgroundColor:"#0C1C8C99",
+    borderColor:"#0C1C8C",
+    borderWidth:1
+   }]
+  },
+
+  options:{
+   responsive:true,
+   maintainAspectRatio:false,
+   indexAxis:horizontal?"y":"x",
+
+   plugins:{
+    legend:{display:false}
+   },
+
+   scales:{
+    x:{
+     ticks:{font:{size:9},maxRotation:45}
+    },
+    y:{
+     beginAtZero:true,
+     ticks:{font:{size:9}}
+    }
+   }
+  }
+ });
+}
+
+/* =====================================================
+   FEATURE PROFILE
+   ===================================================== */
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ })[char]);
+}
+
+function showProfile(feature){
+ STATE.selected=feature;
+
+ const p=properties(feature);
+ const entries=Object.entries(p).slice(0,35);
+
+ $("profile").innerHTML=
+  "<b>"+escapeHTML(getText(p,FIELDS.ea)||"Selected feature")+"</b><br>"+
+  escapeHTML(getText(p,FIELDS.region))+" · "+
+  escapeHTML(getText(p,FIELDS.district))+" · "+
+  escapeHTML(getText(p,FIELDS.ward))+
+  "<hr>"+
+  entries.map(([key,value])=>
+   '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #eee">'+
+   '<span style="color:#687386">'+escapeHTML(key)+'</span>'+
+   '<b style="text-align:right">'+escapeHTML(value??"")+'</b>'+
+   '</div>'
+  ).join("");
+}
+
+/* =====================================================
+   COMPARISON
+   ===================================================== */
+
+function comparisonFields(year,type){
+ const fields={
+  pop:{
+   "2013":["Census_pop_13","pop_2013","population_2013","POP_2013"],
+   "2024":["Census_pop_23","enum_pop","pop_2024","population_2024","POP_2024"]
+  },
+  hhs:{
+   "2013":["Census_hhs_13","hhs_2013","households_2013"],
+   "2024":["Census_hhs_23","enum_hhs","hhs_2024","households_2024"]
+  },
+  comp:{
+   "2013":["comp_2013","compounds_2013"],
+   "2024":["comp_map","compounds_2024"]
+  }
+ };
+
+ return fields[type][year];
+}
+
+$("compareBtn").onclick=()=>{
+ const yearA=$("yearA").value;
+ const yearB=$("yearB").value;
+ const type=$("compareMetric").value;
+
+ const fieldsA=comparisonFields(yearA,type);
+ const fieldsB=comparisonFields(yearB,type);
+
+ let totalA=0,totalB=0,countA=0,countB=0;
+
+ STATE.filtered.forEach(f=>{
+  const a=getValue(properties(f),fieldsA);
+  const b=getValue(properties(f),fieldsB);
+
+  if(a!==null){totalA+=a;countA++}
+  if(b!==null){totalB+=b;countB++}
+ });
+
+ if(!countA || !countB){
+  $("compareResult").textContent=
+   "Comparison unavailable. Matching attributes were not found for both years. "+
+   "Inspect the GeoJSON field names and update the comparison field mapping.";
+  return;
+ }
+
+ const difference=totalB-totalA;
+ const percentage=totalA!==0
+  ?difference/totalA*100
+  :null;
+
+ $("compareResult").innerHTML=
+  "<b>"+yearA+":</b> "+format(totalA)+" ("+countA+" features)<br>"+
+  "<b>"+yearB+":</b> "+format(totalB)+" ("+countB+" features)<br>"+
+  "<b>Absolute change:</b> "+format(difference)+"<br>"+
+  "<b>Percentage change:</b> "+
+  (percentage===null?"Not calculable":percentage.toFixed(2)+"%");
+};
+
+/* =====================================================
+   EXPORTS
+   ===================================================== */
+
+function downloadFile(name,content,type){
+ const blob=new Blob([content],{type:type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download=name;
+ a.click();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function exportFeatures(){
+ return {
+  type:"FeatureCollection",
+  features:STATE.filtered
+ };
+}
+
+$("geojsonBtn").onclick=()=>{
+ if(!STATE.filtered.length)return alert("No data to export.");
+
+ downloadFile(
+  "Gambia_CensusStudio_Filtered.geojson",
+  JSON.stringify(exportFeatures(),null,2),
+  "application/geo+json"
+ );
+};
+
+function csvValue(value){
+ return '"'+String(value??"").replace(/"/g,'""')+'"';
+}
+
+$("csvBtn").onclick=()=>{
+ if(!STATE.filtered.length)return alert("No data to export.");
+
+ const rows=STATE.filtered.map(properties);
+ const columns=[...new Set(rows.flatMap(p=>Object.keys(p)))];
+
+ const csv=[
+  columns.map(csvValue).join(","),
+  ...rows.map(p=>columns.map(k=>csvValue(p[k])).join(","))
+ ].join("\n");
+
+ downloadFile(
+  "Gambia_CensusStudio_Filtered.csv",
+  csv,
+  "text/csv;charset=utf-8"
+ );
+};
+
+$("kmlBtn").onclick=()=>{
+ if(!STATE.filtered.length)return alert("No data to export.");
+
+ try{
+  const kml=turf.kml(exportFeatures());
+
+  downloadFile(
+   "Gambia_CensusStudio_Filtered.kml",
+   kml,
+   "application/vnd.google-earth.kml+xml"
+  );
+ }catch(error){
+  alert("KML export failed: "+error.message);
+ }
+};
+
+/* =====================================================
+   USER INTERACTIONS
+   ===================================================== */
+
+$("applyBtn").onclick=refresh;
+$("renderBtn").onclick=refresh;
+
+["region","district","ward"].forEach(id=>{
+ $(id).addEventListener("change",updateFilterOptions);
+});
+
+$("zoomBtn").onclick=()=>{
+ if(STATE.layer){
+  try{
+   map.fitBounds(STATE.layer.getBounds(),{padding:[15,15]});
+  }catch(error){}
+ }
+};
+
+$("basemap").onchange=()=>{
+ map.removeLayer(activeBase);
+ activeBase=basemaps[$("basemap").value];
+ activeBase.addTo(map);
+};
+
+$("resetBtn").onclick=()=>{
+ ["region","district","ward","ea"].forEach(id=>{
+  $(id).value="";
+ });
+
+ updateFilterOptions();
+ refresh();
+ map.setView([13.45,-15.50],8);
+};
+
+$("clearBtn").onclick=()=>{
+ STATE.all=[];
+ STATE.filtered=[];
+
+ if(STATE.layer){
+  map.removeLayer(STATE.layer);
+  STATE.layer=null;
+ }
+
+ ["region","district","ward","ea"].forEach(id=>{
+  fillSelect(id,[],id==="region"?"All regions":"All");
+ });
+
+ ["kPop","kHhs","kComp"].forEach(id=>{
+  $(id).textContent="—";
+ });
+
+ $("kEA").textContent="0";
+ $("featureCount").textContent="0 features";
+ $("mapSubtitle").textContent="No data loaded.";
+ $("profile").textContent="No feature selected.";
+ $("quality").textContent="No data loaded.";
+
+ setStatus("Ready · no data loaded");
+};
+
+/* =====================================================
+   STARTUP
+   ===================================================== */
+
+setStatus("Ready · awaiting census data");
+
+</script>
+</body>
+</html>
